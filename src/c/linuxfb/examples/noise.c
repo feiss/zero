@@ -4,9 +4,8 @@ void main(){
   int w, h, d, line;
   zero_open(NULL, &w, &h, &d, 1, &line);
 
-  char *fb = (char *)malloc(w * h * d);
-  char *p=fb;
-  
+  unsigned char *fb = (unsigned char *)malloc(w * h * 4);
+
   int frames = 60*3;
   while(frames--){
     for (int i = 0; i < w * h * 4; i++){
@@ -14,6 +13,6 @@ void main(){
     }
     zero_update(fb, NULL);
   }
-  free(fb);  
+  free(fb);
   zero_close();
 }

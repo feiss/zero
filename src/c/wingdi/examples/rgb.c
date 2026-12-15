@@ -1,15 +1,17 @@
 #include "../zero.h"
 
 
-int fb[256 * 256];
+unsigned char fb[256 * 256 * 3];
 
 void main(void) {
-  int *p = fb;
+  unsigned char *p = fb;
 
   for(int y = 0; y < 256; y++) {
     for(int x = 0; x < 256; x++) {
-      *p = MAKE_RGB(y, x, 255 - x);
-      p++;
+      p[0] = y;
+      p[1] = x;
+      p[2] = 255 - x;
+      p += 3;
     }
   }
 
@@ -19,4 +21,3 @@ void main(void) {
     zero_update(fb, NULL);
   }
 }
-

@@ -1,9 +1,7 @@
 #define FPS_COUNTER
 #include "../zero.h"
 
-#define makeRGB(r,g,b) (((r)<<16) | ((g)<<8) | (b))
-
-int fb[256 * 256];
+unsigned char fb[256 * 256 * 3];
 
 static int noise;
 static int carry;
@@ -13,7 +11,7 @@ void main(void) {
 
   zero_open("Zero wingdi - Noise example", 256, 256, 3, 2);
 
-  int *p;
+  unsigned char *p;
   int i;
   while(1) {
     p = fb;
@@ -27,8 +25,10 @@ void main(void) {
       seed |= (carry << 30);
       noise &= 0xFF;
 
-      *p = makeRGB(noise, noise, noise);
-      p++;
+      p[0] = noise;
+      p[1] = noise;
+      p[2] = noise;
+      p += 3;
     }
     zero_update(fb, NULL);
   }

@@ -6,7 +6,7 @@
 
 GLFWwindow *zero_open(char *title, int w, int h, int d, int s);
 int zero_update(void *fb, void *pal);
-void zero_close() {};
+void zero_close(void);
 
 typedef void(*Zero_Handler_Func)(int type, int param1, int param2);
 void zero_events(Zero_Handler_Func handler);
@@ -126,8 +126,9 @@ GLuint initShaders() {
 GLFWwindow *zero_open(char *title, int w, int h, int d, int s){
   width = w;
   height = h;
-  depth = d == 1 ? 1 : 4;
+  depth = d == 1 ? 1 : (d == 3 ? 3 : 4);
   scale = s > 1 ? s : 1;
+  active_pal = 0;
 
   glfwInit();
   glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
@@ -139,9 +140,9 @@ GLFWwindow *zero_open(char *title, int w, int h, int d, int s){
 
   const GLFWvidmode* video_mode = glfwGetVideoMode(glfwGetPrimaryMonitor());
   glfwSetWindowPos(window, 
-  	video_mode->width / 2 - (w * s) / 2, 
-  	video_mode->height / 2 - (h * s) / 2);
-  glfwSetCursorPos(window, w * s / 2, h * s / 2);
+  	video_mode->width / 2 - (width * scale) / 2, 
+  	video_mode->height / 2 - (height * scale) / 2);
+  glfwSetCursorPos(window, width * scale / 2, height * scale / 2);
 
   glfwMakeContextCurrent(window);
 
@@ -201,17 +202,23 @@ GLFWwindow *zero_open(char *title, int w, int h, int d, int s){
 
 int zero_update(void *fb, void *pal){
 
+	if (depth == 1 && pal == NULL && active_pal == NULL) return 0;
+
 	glClear(GL_COLOR_BUFFER_BIT);
 
 	// todo: use glTexSubImage2D instead
+	glActiveTexture(GL_TEXTURE0);
 	glBindTexture(GL_TEXTURE_2D, fb_texture);
 	if (depth == 1){
 		glTexImage2D(GL_TEXTURE_2D, 0, GL_RED, width, height, 0, GL_RED, GL_UNSIGNED_BYTE, fb);
+	} else if (depth == 3){
+		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, fb);
 	} else {
 		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, fb);
 	}
 
-	if (pal != NULL){
+	if (depth == 1 && pal != NULL){
+		glActiveTexture(GL_TEXTURE1);
 		glBindTexture(GL_TEXTURE_1D, pal_texture);
 		glTexImage1D(GL_TEXTURE_1D, 0, GL_RGB, 256, 0, GL_RGB, GL_UNSIGNED_BYTE, pal);
 		active_pal = pal;
@@ -225,15 +232,24 @@ int zero_update(void *fb, void *pal){
 
 	glfwSwapBuffers(window);
 	glfwPollEvents();
+	return 1;
+}
+
+void zero_close(void) {
+	if (window) {
+		glfwDestroyWindow(window);
+		window = NULL;
+	}
+	glfwTerminate();
 }
 
 static void keyboard_handler(GLFWwindow* window, int key, int scancode, int action, int mods) {
 	if (!__event_handler) return;
-	__event_handler(action == GLFW_RELEASE ? KEY_UP : KEY_DOWN, scancode, mods);
+	__event_handler(action == GLFW_RELEASE ? KEY_UP : KEY_DOWN, key, mods);
 }
 static void mouse_position_handler(GLFWwindow* window, double x, double y){
 	if (!__event_handler) return;
-	__event_handler(MOUSE_MOVE, (int)x, (int)y);
+	__event_handler(MOUSE_MOVE, (int)(x / scale), (int)(y / scale));
 }
 static void mouse_enter_handler(GLFWwindow* window, int entered) {
 	if (!__event_handler) return;

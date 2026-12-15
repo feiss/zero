@@ -8,9 +8,9 @@ void zero_close() {};
 
 #define MAKE_RGB(r,g,b) (((b)<<16) | ((g)<<8) | (r))
 #define MAKE_RGBA(r,g,b,a) (((a)<<24) | ((b)<<16) | ((g)<<8) | (r))
-#define GET_RED(c)   (((c)>>16) & 0x000000FF)
+#define GET_RED(c)   ((c) & 0x000000FF)
 #define GET_GREEN(c) (((c)>>8) & 0x000000FF)
-#define GET_BLUE(c)  ((c) & 0x000000FF)
+#define GET_BLUE(c)  (((c)>>16) & 0x000000FF)
 #define GET_ALPHA(c) (((c)>>24) & 0x000000FF)
 
 // IMPLEMENTATION
@@ -24,8 +24,9 @@ void zero_open(char *title, int w, int h, int d, int s){
   height= h <= 0 ? 1 : h;
   depth = d == 1 ? 1 : (d == 4 ? 4 : 3);
   scale = s <= 0 ? 1 : s;
+  active_palette = 0;
   int i = 0;
-  while(title[i]) {
+  while(title[i] && i < (int)sizeof(filename) - 1) {
     filename[i] = title[i];
     i++;
   }
@@ -39,11 +40,13 @@ int zero_update(void *fb, void *pal){
   active_palette = pal ? pal : active_palette;
   int final_depth = depth == 1 ? 4 : depth;
 
-  if (depth == 1 && active_palette) {
+  if (depth == 1) {
+    if (!active_palette) return 0;
     unsigned char idx;
     unsigned char *palette = (unsigned char *)active_palette;
     unsigned int color;
     fb_indexed = malloc(width * height * final_depth);
+    if (!fb_indexed) return 0;
     for (int i = 0; i < width * height; i++) {
       idx = ((unsigned char*)fb)[i];
       color = MAKE_RGBA(
@@ -59,6 +62,10 @@ int zero_update(void *fb, void *pal){
   if (scale > 1) {
     int from, to;
     fb_scaled = malloc(width * scale * height * scale * final_depth);
+    if (!fb_scaled) {
+      if (fb_indexed) free(fb_indexed);
+      return 0;
+    }
     for (int y = 0; y < height * scale; y++) {
       for (int x = 0; x < width * scale; x++) {
         from = y / scale * width + x / scale;
