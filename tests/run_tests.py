@@ -96,6 +96,115 @@ def test_js():
     return rc == 0
 
 
+def test_js_webgl():
+    rc = run(["node", str(TESTS / "js" / "webgl_test.js")])
+    return rc == 0
+
+
+def test_wingl():
+    exe = build("wingl_test", "wingl_test.c",
+                extra=["-lopengl32", "-lgdi32", "-luser32"])
+    return run([str(exe)], cwd=OUT, timeout=60) == 0
+
+
+def test_sdl2():
+    exe = build("sdl2_test", "sdl2_test.c", include_mocks=True)
+    return run([str(exe)], cwd=OUT) == 0
+
+
+def test_python():
+    rc = run([sys.executable, str(TESTS / "python" / "png_test.py")], cwd=OUT)
+    if rc != 0:
+        return False
+    rc = run([sys.executable, str(TESTS / "python" / "tkinter_test.py")], cwd=OUT)
+    return rc == 0
+
+
+def test_rust_png():
+    exe = OUT / ("rust_png_test" + BIN_EXT)
+    rc = run([
+        "rustc", "--edition", "2021", "-O",
+        str(TESTS / "rust" / "png_test.rs"), "-o", str(exe)
+    ], timeout=120)
+    if rc != 0:
+        return False
+    if run([str(exe)], cwd=OUT) != 0:
+        return False
+    expect_png(
+        "rust_png_rgb.png", (4, 4), "RGB",
+        {
+            (0, 0): (255, 0, 0), (3, 3): (10, 20, 30),
+        },
+    )
+    expect_png(
+        "rust_png_rgba.png", (2, 2), "RGBA",
+        {
+            (0, 0): (100, 0, 0, 255), (1, 0): (0, 100, 0, 128),
+            (0, 1): (0, 0, 100, 64), (1, 1): (10, 20, 30, 200),
+        },
+    )
+    expect_png(
+        "rust_png_indexed.png", (2, 2), "RGBA",
+        {
+            (0, 0): (10, 20, 30, 255), (1, 0): (0, 0, 255, 255),
+            (0, 1): (0, 255, 0, 255), (1, 1): (255, 0, 0, 255),
+        },
+    )
+    assert not (OUT / "rust_png_guard.png").exists()
+    return True
+
+
+def test_rust_wingdi():
+    exe = OUT / ("rust_wingdi_test" + BIN_EXT)
+    rc = run([
+        "rustc", "--edition", "2021", "-O",
+        str(TESTS / "rust" / "wingdi_test.rs"), "-o", str(exe)
+    ], timeout=120)
+    if rc != 0:
+        return False
+    return run([str(exe)], cwd=OUT, timeout=60) == 0
+
+
+def test_go():
+    rc = run(["go", "test", "./png", "./wingdi"], cwd=ROOT / "src" / "go", timeout=180)
+    return rc == 0
+
+
+def test_csharp():
+    csproj = TESTS / "csharp" / "ZeroTests" / "ZeroTests.csproj"
+    build_dir = OUT / "csharp"
+    rc = run([
+        "dotnet", "build", str(csproj), "-c", "Release", "-o", str(build_dir)
+    ], timeout=180)
+    if rc != 0:
+        return False
+    exe = build_dir / ("ZeroTests" + BIN_EXT)
+    if run([str(exe)], cwd=OUT, timeout=60) != 0:
+        return False
+    expect_png(
+        "cs_png_rgb.png", (4, 4), "RGB",
+        {
+            (0, 0): (255, 0, 0), (3, 3): (10, 20, 30),
+        },
+    )
+    expect_png(
+        "cs_png_rgba.png", (2, 2), "RGBA",
+        {
+            (0, 0): (100, 0, 0, 255), (1, 0): (0, 100, 0, 128),
+            (0, 1): (0, 0, 100, 64), (1, 1): (10, 20, 30, 200),
+        },
+    )
+    expect_png(
+        "cs_png_indexed.png", (2, 2), "RGBA",
+        {
+            (0, 0): (10, 20, 30, 255), (1, 0): (0, 0, 255, 255),
+            (0, 1): (0, 255, 0, 255), (1, 1): (255, 0, 0, 255),
+        },
+    )
+    assert not (OUT / "cs_png_guard.png").exists()
+    return True
+
+
 def test_linuxfb():
     exe = build("linuxfb_test", "linuxfb_test.c", include_mocks=True)
     return run([str(exe)], cwd=OUT) == 0
@@ -123,6 +232,14 @@ TEST_GROUPS = [
     ("linuxgl", test_linuxgl),
     ("linuxfb", test_linuxfb),
     ("js/canvas", test_js),
+    ("js/webgl", test_js_webgl),
+    ("c/wingl", test_wingl),
+    ("c/sdl2", test_sdl2),
+    ("python", test_python),
+    ("rust/png", test_rust_png),
+    ("rust/wingdi", test_rust_wingdi),
+    ("go", test_go),
+    ("csharp", test_csharp),
 ]
 
 
