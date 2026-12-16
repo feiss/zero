@@ -24,7 +24,9 @@ The runner builds and runs one test group per implementation:
 | `rust/wingdi` | Real Win32 GDI window pixels and events via Rust FFI |
 | `go` | Go stdlib PNG output validated by decoding with `image/png`, and real Win32 GDI pixels/events |
 | `csharp` | .NET BCL PNG output validated with Pillow, and WinForms rendering/events |
+| `objc/macos` | Objective-C/Cocoa backend and examples syntax-checked against mock Cocoa headers with clang/ARC |
+| `swift/cocoa` | Typechecked with `swiftc` when available; skipped if no Swift toolchain is installed |
 
-The Linux and SDL2 implementation tests use stub headers and mock API calls in `tests/c/mocks/`, so they can run on Windows without X11, OpenGL, SDL2, or a framebuffer device. `png` outputs are validated with Pillow (`PIL`) and JS tests use Node.js. `wingdi`, `wingl`, `rust/wingdi`, `go`, and `csharp` WinForms tests run against real Win32 windows.
+The Linux and SDL2 implementation tests use stub headers and mock API calls in `tests/c/mocks/`, so they can run on Windows without X11, OpenGL, SDL2, or a framebuffer device. `png` outputs are validated with Pillow (`PIL`) and JS tests use Node.js. `wingdi`, `wingl`, `rust/wingdi`, `go`, and `csharp` WinForms tests run against real Win32 windows. The native macOS backends require macOS to run; this environment syntax-checks Objective-C with mocked Cocoa headers and skips Swift compilation if `swiftc` is unavailable.
 
 Generated files and binaries go to `tests/out/`.

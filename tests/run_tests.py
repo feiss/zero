@@ -225,6 +225,50 @@ def test_wingdi():
     return run([str(exe)], cwd=OUT, timeout=60) == 0
 
 
+def test_objc_macos():
+    clang = shutil.which("clang")
+    if not clang:
+        print("objc/macos: clang not found, skipping syntax check")
+        return True
+    mocks = TESTS / "objc" / "mocks"
+    files = [
+        ROOT / "src" / "objc" / "macos" / "zero.m",
+        ROOT / "src" / "objc" / "macos" / "examples" / "rgb.m",
+        ROOT / "src" / "objc" / "macos" / "examples" / "paint.m",
+    ]
+    for source in files:
+        rc = run([
+            clang, "-x", "objective-c", "-fsyntax-only", "-fobjc-arc",
+            "-fobjc-runtime=gnustep-2.0", "-I", str(mocks),
+            "-Wall", "-Wextra", str(source)
+        ])
+        if rc != 0:
+            return False
+    print("objc/macos syntax check: passed")
+    return True
+
+
+def test_swift_cocoa():
+    swiftc = shutil.which("swiftc")
+    if not swiftc:
+        print("swift/cocoa: swiftc not found, skipping compile check")
+        return True
+    zero_swift = ROOT / "src" / "swift" / "cocoa" / "zero.swift"
+    rc = run([swiftc, "-typecheck", str(zero_swift)], timeout=120)
+    if rc != 0:
+        return False
+    examples = [
+        ROOT / "src" / "swift" / "cocoa" / "examples" / "rgb" / "rgb.swift",
+        ROOT / "src" / "swift" / "cocoa" / "examples" / "paint" / "paint.swift",
+    ]
+    for example in examples:
+        rc = run([swiftc, "-typecheck", str(zero_swift), str(example)], timeout=120)
+        if rc != 0:
+            return False
+    print("swift/cocoa typecheck: passed")
+    return True
+
+
 TEST_GROUPS = [
     ("png", test_png),
     ("wingdi", test_wingdi),
@@ -240,6 +284,8 @@ TEST_GROUPS = [
     ("rust/wingdi", test_rust_wingdi),
     ("go", test_go),
     ("csharp", test_csharp),
+    ("objc/macos", test_objc_macos),
+    ("swift/cocoa", test_swift_cocoa),
 ]
 
 

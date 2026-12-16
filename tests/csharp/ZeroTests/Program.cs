@@ -136,7 +136,6 @@ internal static class Program
 
         const uint WM_KEYDOWN = 0x0100;
         const uint WM_KEYUP = 0x0101;
-        const uint WM_MOUSEMOVE = 0x0200;
         const uint WM_LBUTTONDOWN = 0x0201;
         const uint WM_LBUTTONUP = 0x0202;
         SendMessage(form.Handle, WM_KEYDOWN, (IntPtr)'A', IntPtr.Zero);

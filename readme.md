@@ -15,40 +15,48 @@ It is **deeply** inspired by the old Demoscene library **TinyPTC** by Gaffer.
 
 # Current implementations
 
-C |    |    status
------|-------------|-------
-[PNG](https://github.com/feiss/zero/tree/master/src/c/png)  | Writes frames to PNG files | working
-[wingdi](https://github.com/feiss/zero/tree/master/src/c/wingdi) | Windows GDI | working
-[wingl](https://github.com/feiss/zero/tree/master/src/c/wingl) | Windows OpenGL | working
-[sdl2](https://github.com/feiss/zero/tree/master/src/c/sdl2) | SDL2 cross-platform window | working (requires SDL2)
-[linuxx11](https://github.com/feiss/zero/tree/master/src/c/linuxx11) | Linux X11 | working
-[linuxgl](https://github.com/feiss/zero/tree/master/src/c/linuxgl) | Linux OpenGL | working
-[linuxfb](https://github.com/feiss/zero/tree/master/src/c/linuxfb) | Linux Framebuffer | working
+C | Backend | OS / platform | Status
+-----|-------------|--------------|-------
+[PNG](https://github.com/feiss/zero/tree/master/src/c/png) | Writes frames to PNG files | Windows, Linux, macOS | working
+[wingdi](https://github.com/feiss/zero/tree/master/src/c/wingdi) | Windows GDI | Windows | working
+[wingl](https://github.com/feiss/zero/tree/master/src/c/wingl) | Windows OpenGL | Windows | working
+[sdl2](https://github.com/feiss/zero/tree/master/src/c/sdl2) | SDL2 window | Windows, Linux, macOS (SDL2 required) | working
+[linuxx11](https://github.com/feiss/zero/tree/master/src/c/linuxx11) | Linux X11 | Linux (X11) | working
+[linuxgl](https://github.com/feiss/zero/tree/master/src/c/linuxgl) | Linux OpenGL | Linux (GLFW + OpenGL) | working
+[linuxfb](https://github.com/feiss/zero/tree/master/src/c/linuxfb) | Linux Framebuffer | Linux (fbdev) | working
 
-Javascript  |   | status
------|-------------|-------
-[canvas](https://github.com/feiss/zero/tree/master/src/js/canvas) | HTML canvas | working
-[webgl](https://github.com/feiss/zero/tree/master/src/js/webgl) | HTML WebGL | working
+Javascript | Backend | OS / platform | Status
+-----|-------------|--------------|-------
+[canvas](https://github.com/feiss/zero/tree/master/src/js/canvas) | HTML canvas | Any browser (Windows, Linux, macOS) | working
+[webgl](https://github.com/feiss/zero/tree/master/src/js/webgl) | HTML WebGL | Any WebGL browser (Windows, Linux, macOS) | working
 
-Rust |   | status
------|-------------|-------
-[png](https://github.com/feiss/zero/tree/master/src/rust/png) | Writes frames to PNG files | working
-[wingdi](https://github.com/feiss/zero/tree/master/src/rust/wingdi) | Windows GDI | working
+Rust | Backend | OS / platform | Status
+-----|-------------|--------------|-------
+[png](https://github.com/feiss/zero/tree/master/src/rust/png) | Writes frames to PNG files | Windows, Linux, macOS | working
+[wingdi](https://github.com/feiss/zero/tree/master/src/rust/wingdi) | Windows GDI | Windows | working
 
-Go |   | status
------|-------------|-------
-[png](https://github.com/feiss/zero/tree/master/src/go/png) | Writes frames to PNG files | working
-[wingdi](https://github.com/feiss/zero/tree/master/src/go/wingdi) | Windows GDI | working
+Go | Backend | OS / platform | Status
+-----|-------------|--------------|-------
+[png](https://github.com/feiss/zero/tree/master/src/go/png) | Writes frames to PNG files | Windows, Linux, macOS | working
+[wingdi](https://github.com/feiss/zero/tree/master/src/go/wingdi) | Windows GDI | Windows | working
 
-Python |   | status
------|-------------|-------
-[png](https://github.com/feiss/zero/tree/master/src/python/png) | Writes frames to PNG files | working
-[tkinter](https://github.com/feiss/zero/tree/master/src/python/tkinter) | Tkinter window | working
+Python | Backend | OS / platform | Status
+-----|-------------|--------------|-------
+[png](https://github.com/feiss/zero/tree/master/src/python/png) | Writes frames to PNG files | Windows, Linux, macOS | working
+[tkinter](https://github.com/feiss/zero/tree/master/src/python/tkinter) | Tkinter window | Windows, Linux, macOS (Tk required) | working
 
-C# |   | status
------|-------------|-------
-[png](https://github.com/feiss/zero/tree/master/src/csharp/png) | Writes frames to PNG files | working
-[winforms](https://github.com/feiss/zero/tree/master/src/csharp/winforms) | Windows Forms window | working
+C# | Backend | OS / platform | Status
+-----|-------------|--------------|-------
+[png](https://github.com/feiss/zero/tree/master/src/csharp/png) | Writes frames to PNG files | Windows, Linux, macOS (.NET) | working
+[winforms](https://github.com/feiss/zero/tree/master/src/csharp/winforms) | Windows Forms window | Windows | working
+
+Objective-C | Backend | OS / platform | Status
+-----|-------------|--------------|-------
+[macos](https://github.com/feiss/zero/tree/master/src/objc/macos) | Cocoa window | macOS | working
+
+Swift | Backend | OS / platform | Status
+-----|-------------|--------------|-------
+[cocoa](https://github.com/feiss/zero/tree/master/src/swift/cocoa) | Cocoa window | macOS | working
 
 
 ## Contributions
