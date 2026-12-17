@@ -50,14 +50,69 @@ a:hover { color: var(--link-hover); text-decoration: underline; }
 }
 .brand:hover { color: var(--text); text-decoration: none; }
 
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
 .site-header nav {
   display: flex;
   gap: 1rem;
   font-size: 0.875rem;
 }
 
-.intro {
+.site-language select {
+  height: 2rem;
+  max-width: 12rem;
+  padding: 0 0.4rem;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--text);
+  font: 500 0.82rem var(--sans);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.about {
+  width: 100%;
   margin: 1.25rem 0 1rem;
+}
+.about h2 {
+  margin: 0 0 0.35rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+.about p {
+  margin: 0.3rem 0;
+  color: var(--muted);
+}
+.api-list {
+  margin: 0.45rem 0 0.55rem;
+  padding-left: 1.25rem;
+  color: var(--text);
+}
+.api-list li { margin: 0.25rem 0; }
+.api-list strong {
+  font-family: var(--mono);
+  font-weight: 700;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.intro {
+  margin: 0.9rem 0 1rem;
   color: var(--muted);
   max-width: 700px;
 }
@@ -218,8 +273,13 @@ pre {
   color: var(--text);
   font: 500 0.82rem/1.55 var(--mono);
   tab-size: 2;
+  direction: ltr;
+  text-align: left;
+  unicode-bidi: isolate;
 }
-code { font-family: var(--mono); }
+code { font-family: var(--mono); direction: ltr; unicode-bidi: isolate; }
+.code-topbar { direction: ltr; }
+.file-meta { direction: ltr; text-align: left; unicode-bidi: isolate; }
 
 button {
   height: 1.85rem;

@@ -91,8 +91,41 @@ check(implementationsFor('javascript', 'macos').length === 2, 'JavaScript macOS 
 check(indexHtml.includes('id="language"') && indexHtml.includes('id="os"') &&
       indexHtml.includes('id="backend"') && indexHtml.includes('id="result"'),
       'index.html contains selector and result elements');
-check(!indexHtml.includes('<select'), 'selectors use visible option lists, not dropdowns');
+check((indexHtml.match(/<select/g) || []).length === 1 &&
+      indexHtml.includes('<select id="site-language">'),
+      'only the website language uses a select');
+const pickerStart = indexHtml.indexOf('class="picker"');
+const pickerEnd = indexHtml.indexOf('id="picker-hint"');
+check(pickerStart !== -1 && pickerEnd > pickerStart &&
+      !indexHtml.slice(pickerStart, pickerEnd).includes('<select'),
+      'wizard selectors use visible option lists, not dropdowns');
 check(fs.existsSync(path.join(root, 'web', 'app.js')), 'app.js exists');
 check(fs.existsSync(path.join(root, 'web', 'styles.css')), 'styles.css exists');
+
+// Website translations: 20 locales with complete UI keys.
+const i18nBox = { window: {} };
+vm.runInNewContext(fs.readFileSync(path.join(root, 'web', 'i18n.js'), 'utf8'), i18nBox);
+const i18n = i18nBox.window.ZERO_I18N;
+const localeCodes = Object.keys(i18n);
+check(localeCodes.length === 20, '20 website locales');
+const baseKeys = Object.keys(i18n.en);
+for (const code of localeCodes) {
+  const table = i18n[code];
+  check(typeof table.name === 'string' && table.name.length > 0, `locale name ${code}`);
+  check(table.dir === 'ltr' || table.dir === 'rtl', `direction ${code}`);
+  for (const key of baseKeys) {
+    check(typeof table[key] === 'string' && table[key].length > 0, `i18n key ${code}.${key}`);
+  }
+  for (const key of ['emptyTitle', 'noBackendHint']) {
+    check(table[key].includes('{language}') && table[key].includes('{os}'),
+          `placeholders ${code}.${key}`);
+  }
+}
+for (const required of ['en', 'zh', 'hi', 'es', 'fr', 'ar', 'bn', 'ru', 'pt', 'ur',
+                        'id', 'de', 'ja', 'mr', 'te', 'tr', 'ta', 'vi', 'ko', 'it']) {
+  check(Boolean(i18n[required]), 'required locale ' + required);
+}
+check(indexHtml.includes('src="i18n.js"'), 'index loads i18n.js');
+check(indexHtml.includes('id="site-language"'), 'language selector exists');
 
 console.log(`web: ${checks} checks, 0 failed`);

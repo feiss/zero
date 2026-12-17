@@ -329,7 +329,7 @@ def test_swift_cocoa():
 
 
 def test_web():
-    for script in ("catalog.js", "app.js"):
+    for script in ("i18n.js", "catalog.js", "app.js"):
         rc = run(["node", "--check", str(ROOT / "web" / script)])
         if rc != 0:
             return False

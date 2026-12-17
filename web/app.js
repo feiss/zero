@@ -2,11 +2,13 @@
   'use strict';
 
   const { RAW_BASE, BLOB_BASE, OS_LIST, LANGUAGES, IMPLEMENTATIONS } = window.ZERO_CATALOG;
+  const I18N = window.ZERO_I18N;
   const OS_ORDER = ['windows', 'linux', 'macos'];
 
   const languageList = document.getElementById('language');
   const osList = document.getElementById('os');
   const backendList = document.getElementById('backend');
+  const localeSelect = document.getElementById('site-language');
   const pickerHint = document.getElementById('picker-hint');
   const resultEl = document.getElementById('result');
   const toastEl = document.getElementById('toast');
@@ -17,6 +19,56 @@
     os: requested.get('os') || 'windows',
     backend: requested.get('backend') || 'c-wingdi'
   };
+
+  function normalizeLocale(code) {
+    if (!code) return null;
+    if (I18N[code]) return code;
+    var base = String(code).toLowerCase().split('-')[0];
+    return I18N[base] ? base : null;
+  }
+
+  function storedLocale() {
+    try {
+      return window.localStorage.getItem('zero-lang');
+    } catch (err) {
+      return null;
+    }
+  }
+
+  var currentLocale =
+    normalizeLocale(requested.get('lang')) ||
+    normalizeLocale(storedLocale()) ||
+    normalizeLocale(navigator.language) ||
+    'en';
+
+  function t(key, vars) {
+    var table = I18N[currentLocale] || I18N.en;
+    var text = table[key] !== undefined ? table[key] : I18N.en[key];
+    if (vars) {
+      Object.keys(vars).forEach(function (name) {
+        text = text.replace(new RegExp('\\{' + name + '\\}', 'g'), vars[name]);
+      });
+    }
+    return text;
+  }
+
+  function applyStaticTranslations() {
+    var table = I18N[currentLocale] || I18N.en;
+    document.documentElement.lang = currentLocale;
+    document.documentElement.dir = table.dir || 'ltr';
+    document.title = t('pageTitle');
+    var meta = document.getElementById('meta-description');
+    if (meta) meta.setAttribute('content', t('pageDescription'));
+    document.querySelectorAll('[data-i18n]').forEach(function (el) {
+      var key = el.getAttribute('data-i18n');
+      if (el.hasAttribute('data-i18n-html')) {
+        el.innerHTML = t(key);
+      } else {
+        el.textContent = t(key);
+      }
+    });
+    if (localeSelect) localeSelect.value = currentLocale;
+  }
 
   function findLanguage(id) {
     return LANGUAGES.find(function (item) { return item.id === id; });
@@ -66,11 +118,11 @@
         document.body.removeChild(area);
       }
       const old = button.textContent;
-      button.textContent = 'Copied';
-      toast('Copied to clipboard');
+      button.textContent = t('copied');
+      toast(t('copiedToast'));
       window.setTimeout(function () { button.textContent = old; }, 1200);
     } catch (err) {
-      toast('Could not copy automatically');
+      toast(t('copyFailed'));
     }
   }
 
@@ -144,7 +196,7 @@
 
     const impls = implementationsFor(state.language, state.os);
     if (!impls.length) {
-      backendList.innerHTML = '<span class="option-empty">No backend for this combination</span>';
+      backendList.innerHTML = '<span class="option-empty">' + escapeHtml(t('noBackendOption')) + '</span>';
       state.backend = '';
     } else {
       renderOptionList(
@@ -172,6 +224,7 @@
       params.set('language', state.language);
       params.set('os', state.os);
       if (state.backend) params.set('backend', state.backend);
+      if (currentLocale !== 'en') params.set('lang', currentLocale);
       history.replaceState(null, '', '?' + params.toString());
     } catch (err) {
       // file:// or restricted environments may not allow history updates.
@@ -187,15 +240,15 @@
       });
     });
     pickerHint.hidden = false;
-    pickerHint.textContent = lang.name + ' has no backend for ' + os.name + '.';
+    pickerHint.textContent = t('noBackendHint', { language: lang.name, os: os.name });
     const buttons = supported.map(function (osId) {
       const item = findOS(osId);
       return '<button type="button" data-pick-os="' + osId + '">' + escapeHtml(item.name) + '</button>';
     }).join('');
     resultEl.innerHTML =
       '<div class="empty-state">' +
-        '<h2>No ' + escapeHtml(lang.name) + ' backend for ' + escapeHtml(os.name) + '</h2>' +
-        '<p>Choose a supported operating system:</p>' +
+        '<h2>' + escapeHtml(t('emptyTitle', { language: lang.name, os: os.name })) + '</h2>' +
+        '<p>' + escapeHtml(t('emptyBody')) + '</p>' +
         '<div class="empty-options">' + buttons + '</div>' +
       '</div>';
     resultEl.querySelectorAll('[data-pick-os]').forEach(function (button) {
@@ -219,7 +272,7 @@
             '<span class="src-path">' + escapeHtml(lib.src) + '</span>' +
           '</div>' +
           '<div class="file-actions">' +
-            '<a href="' + escapeHtml(raw) + '" download="' + escapeHtml(lib.as.split('/').pop()) + '" target="_blank" rel="noopener">Download</a>' +
+            '<a href="' + escapeHtml(raw) + '" download="' + escapeHtml(lib.as.split('/').pop()) + '" target="_blank" rel="noopener">' + escapeHtml(t('download')) + '</a>' +
             '<a href="' + escapeHtml(blob) + '" target="_blank" rel="noopener">GitHub</a>' +
           '</div>' +
         '</li>'
@@ -244,11 +297,11 @@
     }).join('');
 
     const installHtml = guide.install && guide.install.length
-      ? '<h4>Install commands</h4>' +
+      ? '<h4>' + escapeHtml(t('installCommands')) + '</h4>' +
         '<div class="code-wrap">' +
           '<div class="code-topbar">' +
             '<span class="code-label">' + escapeHtml(os.shell) + '</span>' +
-            '<div class="code-actions"><button type="button" data-copy="install-code">Copy</button></div>' +
+            '<div class="code-actions"><button type="button" data-copy="install-code">' + escapeHtml(t('copy')) + '</button></div>' +
           '</div>' +
           '<pre><code id="install-code">' + escapeHtml(guide.install.join('\n')) + '</code></pre>' +
         '</div>'
@@ -263,18 +316,18 @@
 
       '<div class="sections">' +
         '<section class="panel">' +
-          '<h3><span class="sec-num">1.</span> Download library</h3>' +
+          '<h3><span class="sec-num">1.</span> ' + escapeHtml(t('downloadLibrary')) + '</h3>' +
           '<ul class="file-list">' + fileRowsHtml(impl) + '</ul>' +
         '</section>' +
 
         '<section class="panel">' +
-          '<h3><span class="sec-num">2.</span> Example of use <span class="file-label">' + escapeHtml(impl.example.name) + '</span></h3>' +
+          '<h3><span class="sec-num">2.</span> ' + escapeHtml(t('exampleOfUse')) + ' <span class="file-label">' + escapeHtml(impl.example.name) + '</span></h3>' +
           '<div class="code-wrap">' +
             '<div class="code-topbar">' +
               '<span class="code-label">' + escapeHtml(impl.example.name) + '</span>' +
               '<div class="code-actions">' +
-                '<button type="button" data-copy="example-code">Copy</button>' +
-                '<button type="button" data-download-example>Download file</button>' +
+                '<button type="button" data-copy="example-code">' + escapeHtml(t('copy')) + '</button>' +
+                '<button type="button" data-download-example>' + escapeHtml(t('downloadFile')) + '</button>' +
               '</div>' +
             '</div>' +
             '<pre><code id="example-code">' + escapeHtml(impl.example.code) + '</code></pre>' +
@@ -282,18 +335,18 @@
         '</section>' +
 
         '<section class="panel">' +
-          '<h3><span class="sec-num">3.</span> How to build and run</h3>' +
+          '<h3><span class="sec-num">3.</span> ' + escapeHtml(t('buildAndRun')) + '</h3>' +
           '<div class="code-wrap">' +
             '<div class="code-topbar">' +
               '<span class="code-label">' + escapeHtml(os.shell) + '</span>' +
-              '<div class="code-actions"><button type="button" data-copy="commands-code">Copy</button></div>' +
+              '<div class="code-actions"><button type="button" data-copy="commands-code">' + escapeHtml(t('copy')) + '</button></div>' +
             '</div>' +
             '<pre><code id="commands-code">' + escapeHtml(commandsText) + '</code></pre>' +
           '</div>' +
         '</section>' +
 
         '<section class="panel">' +
-          '<h3><span class="sec-num">4.</span> Requirements</h3>' +
+          '<h3><span class="sec-num">4.</span> ' + escapeHtml(t('requirements')) + '</h3>' +
           '<ul class="requirements">' + requirements + '</ul>' +
           installHtml +
         '</section>' +
@@ -319,6 +372,29 @@
   function init() {
     if (!findLanguage(state.language)) state.language = 'c';
     if (!findOS(state.os)) state.os = 'windows';
+
+    if (localeSelect) {
+      localeSelect.innerHTML = '';
+      Object.keys(I18N).forEach(function (code) {
+        const option = document.createElement('option');
+        option.value = code;
+        option.textContent = I18N[code].name;
+        localeSelect.appendChild(option);
+      });
+      localeSelect.value = currentLocale;
+      localeSelect.addEventListener('change', function () {
+        currentLocale = normalizeLocale(localeSelect.value) || 'en';
+        try {
+          window.localStorage.setItem('zero-lang', currentLocale);
+        } catch (err) {
+          // Ignore storage restrictions.
+        }
+        applyStaticTranslations();
+        updateWizard();
+      });
+    }
+
+    applyStaticTranslations();
     ensureValidSelections();
     updateWizard();
   }
