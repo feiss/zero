@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ZERO — Choose a language, OS and backend</title>
+  <meta name="description" content="Get the ZERO library, basic example and build instructions for your language, operating system and backend.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="page">
+    <header class="site-header">
+      <a class="brand" href="./">ZERO</a>
+      <nav aria-label="Project links">
+        <a href="https://github.com/feiss/zero" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/feiss/zero#readme" target="_blank" rel="noopener">API</a>
+      </nav>
+    </header>
+
+    <main>
+      <p class="intro">Pick your language of choice, operating system and backend (renderer)</p>
+
+      <section class="picker" aria-label="Choose language, operating system and backend">
+        <div class="choice-step">
+          <div class="step-label" id="language-label"><span class="step-num">1.</span> Language</div>
+          <div class="option-list" id="language" role="group" aria-labelledby="language-label"></div>
+        </div>
+        <div class="choice-step">
+          <div class="step-label" id="os-label"><span class="step-num">2.</span> Operating system</div>
+          <div class="option-list" id="os" role="group" aria-labelledby="os-label"></div>
+        </div>
+        <div class="choice-step">
+          <div class="step-label" id="backend-label"><span class="step-num">3.</span> Backend</div>
+          <div class="option-list" id="backend" role="group" aria-labelledby="backend-label"></div>
+        </div>
+      </section>
+      <p class="picker-hint" id="picker-hint" aria-live="polite" hidden></p>
+
+      <section id="result" aria-live="polite" aria-busy="false">
+        <noscript>
+          <p>JavaScript is required for the chooser. Browse the implementations on <a href="https://github.com/feiss/zero">GitHub</a>.</p>
+        </noscript>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="catalog.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

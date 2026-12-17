@@ -11,5 +11,6 @@
     <Compile Include="Program.cs" />
     <Compile Include="..\..\..\src\csharp\png\Zero.cs" Link="PngZero.cs" />
     <Compile Include="..\..\..\src\csharp\winforms\Zero.cs" Link="WinFormsZero.cs" />
+    <Compile Include="..\..\..\src\csharp\sdl2\Zero.cs" Link="Sdl2Zero.cs" />
   </ItemGroup>
 </Project>

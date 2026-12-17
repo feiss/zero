@@ -112,11 +112,37 @@ def test_sdl2():
     return run([str(exe)], cwd=OUT) == 0
 
 
+def ensure_sdl_mock():
+    dll_name = "SDL2.dll" if os.name == "nt" else "libSDL2.so"
+    out_dir = OUT / "sdl_mock"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    target = out_dir / dll_name
+    if not target.exists():
+        rc = run([
+            "gcc", "-shared", "-O2",
+            str(TESTS / "sdl2_mock" / "mock_sdl2.c"), "-o", str(target)
+        ])
+        if rc != 0:
+            raise RuntimeError("failed to build mock SDL2 library")
+    return target
+
+
 def test_python():
     rc = run([sys.executable, str(TESTS / "python" / "png_test.py")], cwd=OUT)
     if rc != 0:
         return False
     rc = run([sys.executable, str(TESTS / "python" / "tkinter_test.py")], cwd=OUT)
+    if rc != 0:
+        return False
+    old = os.environ.get("ZERO_SDL2_MOCK")
+    os.environ["ZERO_SDL2_MOCK"] = str(ensure_sdl_mock())
+    try:
+        rc = run([sys.executable, str(TESTS / "python" / "sdl_test.py")], cwd=OUT)
+    finally:
+        if old is None:
+            os.environ.pop("ZERO_SDL2_MOCK", None)
+        else:
+            os.environ["ZERO_SDL2_MOCK"] = old
     return rc == 0
 
 
@@ -178,6 +204,9 @@ def test_csharp():
     ], timeout=180)
     if rc != 0:
         return False
+    mock_sdl = ensure_sdl_mock()
+    dll_name = "SDL2.dll" if os.name == "nt" else "libSDL2.so"
+    shutil.copy(mock_sdl, build_dir / dll_name)
     exe = build_dir / ("ZeroTests" + BIN_EXT)
     if run([str(exe)], cwd=OUT, timeout=60) != 0:
         return False
@@ -225,6 +254,36 @@ def test_wingdi():
     return run([str(exe)], cwd=OUT, timeout=60) == 0
 
 
+def test_rust_sdl2():
+    rmeta = OUT / "rust_sdl2.rmeta"
+    rc = run([
+        "rustc", "--edition", "2021", "--crate-type", "lib", "--emit=metadata",
+        str(ROOT / "src" / "rust" / "sdl2" / "zero.rs"), "-o", str(rmeta)
+    ], timeout=120)
+    return rc == 0
+
+
+def test_objc_sdl2():
+    clang = shutil.which("clang")
+    if not clang:
+        print("objc/sdl2: clang not found, skipping syntax check")
+        return True
+    mocks = TESTS / "c" / "mocks"
+    files = [
+        ROOT / "src" / "objc" / "sdl2" / "zero.m",
+        ROOT / "src" / "objc" / "sdl2" / "examples" / "main.m",
+    ]
+    for source in files:
+        rc = run([
+            clang, "-x", "objective-c", "-fsyntax-only",
+            "-I", str(mocks), "-Wall", "-Wextra", str(source)
+        ])
+        if rc != 0:
+            return False
+    print("objc/sdl2 syntax check: passed")
+    return True
+
+
 def test_objc_macos():
     clang = shutil.which("clang")
     if not clang:
@@ -269,6 +328,174 @@ def test_swift_cocoa():
     return True
 
 
+def test_web():
+    for script in ("catalog.js", "app.js"):
+        rc = run(["node", "--check", str(ROOT / "web" / script)])
+        if rc != 0:
+            return False
+    rc = run(["node", str(TESTS / "web" / "site_test.js")])
+    return rc == 0
+
+
+def test_cpp_png():
+    exe = OUT / ("cpp_png_test" + BIN_EXT)
+    rc = run([
+        "g++", "-std=c++17", "-O2", "-I", str(TESTS / "c"),
+        str(TESTS / "cpp" / "png_test.cpp"), "-o", str(exe)
+    ], timeout=120)
+    if rc != 0:
+        return False
+    if run([str(exe)], cwd=OUT) != 0:
+        return False
+    expect_png(
+        "cpp_png_rgb.png", (4, 4), "RGB",
+        {
+            (0, 0): (255, 0, 0), (3, 3): (10, 20, 30),
+        },
+    )
+    expect_png(
+        "cpp_png_rgba.png", (2, 2), "RGBA",
+        {
+            (0, 0): (100, 0, 0, 255), (1, 0): (0, 100, 0, 128),
+            (0, 1): (0, 0, 100, 64), (1, 1): (10, 20, 30, 200),
+        },
+    )
+    expect_png(
+        "cpp_png_indexed.png", (2, 2), "RGBA",
+        {
+            (0, 0): (10, 20, 30, 255), (1, 0): (0, 0, 255, 255),
+            (0, 1): (0, 255, 0, 255), (1, 1): (255, 0, 0, 255),
+        },
+    )
+    assert not (OUT / "cpp_png_guard.png").exists()
+    return True
+
+
+def test_cpp_opengl():
+    exe = OUT / ("cpp_opengl_test" + BIN_EXT)
+    rc = run([
+        "g++", "-std=c++17", "-O2", "-I", str(TESTS / "c"),
+        "-I", str(MOCKS), str(TESTS / "cpp" / "opengl_test.cpp"),
+        "-o", str(exe)
+    ], timeout=120)
+    if rc != 0:
+        return False
+    return run([str(exe)], cwd=OUT) == 0
+
+
+def test_cpp_vulkan():
+    vk_root = None
+    sdk = os.environ.get("VULKAN_SDK")
+    if sdk and (Path(sdk) / "Include" / "vulkan" / "vulkan.h").exists():
+        vk_root = Path(sdk) / "Include"
+    glfw_include = Path("C:/libs/glfw/include")
+    if vk_root is None or not (glfw_include / "GLFW" / "glfw3.h").exists():
+        print("cpp/vulkan: Vulkan/GLFW headers not found, skipping compile check")
+        return True
+    rc = run([
+        "g++", "-std=c++17", "-fsyntax-only", "-I", str(glfw_include),
+        "-I", str(vk_root), str(ROOT / "src" / "cpp" / "vulkan" / "examples" / "main.cpp")
+    ], timeout=120)
+    return rc == 0
+
+
+def test_cpp_sdl2():
+    exe = OUT / ("cpp_sdl2_test" + BIN_EXT)
+    rc = run([
+        "g++", "-std=c++17", "-O2", "-I", str(TESTS / "c"),
+        "-I", str(MOCKS), str(TESTS / "cpp" / "sdl2_test.cpp"),
+        "-o", str(exe)
+    ], timeout=120)
+    if rc != 0:
+        return False
+    return run([str(exe)], cwd=OUT) == 0
+
+
+def test_typescript_png():
+    tsc = shutil.which("tsc")
+    node = shutil.which("node")
+    if not tsc or not node:
+        print("typescript/png: tsc or node not found, skipping")
+        return True
+    build_dir = OUT / "ts_build"
+    build_dir.mkdir(parents=True, exist_ok=True)
+    shutil.copy(ROOT / "src" / "typescript" / "png" / "zero.ts", build_dir / "zero.ts")
+    shutil.copy(TESTS / "typescript" / "png_test.ts", build_dir / "png_test.ts")
+    rc = run([
+        tsc, "zero.ts", "png_test.ts", "--target", "ES2020",
+        "--module", "commonjs", "--outDir", "dist", "--skipLibCheck"
+    ], cwd=build_dir, timeout=120)
+    if rc != 0:
+        return False
+    if run([node, str(build_dir / "dist" / "png_test.js")], cwd=OUT) != 0:
+        return False
+    expect_png(
+        "ts_png_rgb.png", (4, 4), "RGB",
+        {
+            (0, 0): (255, 0, 0), (3, 3): (10, 20, 30),
+        },
+    )
+    expect_png(
+        "ts_png_rgba.png", (2, 2), "RGBA",
+        {
+            (0, 0): (100, 0, 0, 255), (1, 0): (0, 100, 0, 128),
+            (0, 1): (0, 0, 100, 64), (1, 1): (10, 20, 30, 200),
+        },
+    )
+    expect_png(
+        "ts_png_indexed.png", (2, 2), "RGBA",
+        {
+            (0, 0): (10, 20, 30, 255), (1, 0): (0, 0, 255, 255),
+            (0, 1): (0, 255, 0, 255), (1, 1): (255, 0, 0, 255),
+        },
+    )
+    assert not (OUT / "ts_png_guard.png").exists()
+    return True
+
+
+def test_asm_png():
+    nasm = shutil.which("nasm")
+    if not nasm:
+        print("asm/png: nasm not found, skipping")
+        return True
+    build_dir = OUT / "asm_build"
+    build_dir.mkdir(parents=True, exist_ok=True)
+    shutil.copy(ROOT / "src" / "asm" / "x64-windows" / "zero.asm", build_dir / "zero.asm")
+    shutil.copy(TESTS / "asm" / "png_test.asm", build_dir / "main.asm")
+    for src, obj in (("zero.asm", "zero.obj"), ("main.asm", "main.obj")):
+        rc = run([nasm, "-f", "win64", src, "-o", obj], cwd=build_dir)
+        if rc != 0:
+            return False
+    exe = build_dir / ("asm_png_test" + BIN_EXT)
+    rc = run(["gcc", "main.obj", "zero.obj", "-o", str(exe)], cwd=build_dir)
+    if rc != 0:
+        return False
+    if run([str(exe)], cwd=OUT) != 0:
+        return False
+    expect_png(
+        "asm_png_rgb.png", (4, 4), "RGB",
+        {
+            (0, 0): (255, 0, 0), (3, 3): (10, 20, 30),
+        },
+    )
+    expect_png(
+        "asm_png_rgba.png", (2, 2), "RGBA",
+        {
+            (0, 0): (100, 0, 0, 255), (1, 0): (0, 100, 0, 128),
+            (0, 1): (0, 0, 100, 64), (1, 1): (10, 20, 30, 200),
+        },
+    )
+    expect_png(
+        "asm_png_indexed.png", (2, 2), "RGBA",
+        {
+            (0, 0): (10, 20, 30, 255), (1, 0): (0, 0, 255, 255),
+            (0, 1): (0, 255, 0, 255), (1, 1): (255, 0, 0, 255),
+        },
+    )
+    assert not (OUT / "asm_png_guard.png").exists()
+    return True
+
+
 TEST_GROUPS = [
     ("png", test_png),
     ("wingdi", test_wingdi),
@@ -282,10 +509,19 @@ TEST_GROUPS = [
     ("python", test_python),
     ("rust/png", test_rust_png),
     ("rust/wingdi", test_rust_wingdi),
+    ("rust/sdl2", test_rust_sdl2),
     ("go", test_go),
     ("csharp", test_csharp),
     ("objc/macos", test_objc_macos),
+    ("objc/sdl2", test_objc_sdl2),
     ("swift/cocoa", test_swift_cocoa),
+    ("cpp/png", test_cpp_png),
+    ("cpp/opengl", test_cpp_opengl),
+    ("cpp/vulkan", test_cpp_vulkan),
+    ("cpp/sdl2", test_cpp_sdl2),
+    ("typescript/png", test_typescript_png),
+    ("asm/png", test_asm_png),
+    ("web", test_web),
 ]
 
 
