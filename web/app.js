@@ -9,6 +9,7 @@
   const osList = document.getElementById('os');
   const backendList = document.getElementById('backend');
   const localeSelect = document.getElementById('site-language');
+  const themeToggle = document.getElementById('theme-toggle');
   const pickerHint = document.getElementById('picker-hint');
   const resultEl = document.getElementById('result');
   const toastEl = document.getElementById('toast');
@@ -52,6 +53,29 @@
     return text;
   }
 
+  function currentTheme() {
+    return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+  }
+
+  function updateThemeToggleLabel() {
+    if (!themeToggle) return;
+    var isDark = currentTheme() === 'dark';
+    var label = t(isDark ? 'lightMode' : 'darkMode');
+    themeToggle.textContent = label;
+    themeToggle.setAttribute('aria-label', label);
+    themeToggle.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+  }
+
+  function applyTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    try {
+      window.localStorage.setItem('zero-theme', theme);
+    } catch (err) {
+      // Ignore storage restrictions.
+    }
+    updateThemeToggleLabel();
+  }
+
   function applyStaticTranslations() {
     var table = I18N[currentLocale] || I18N.en;
     document.documentElement.lang = currentLocale;
@@ -68,6 +92,7 @@
       }
     });
     if (localeSelect) localeSelect.value = currentLocale;
+    updateThemeToggleLabel();
   }
 
   function findLanguage(id) {
@@ -372,6 +397,12 @@
   function init() {
     if (!findLanguage(state.language)) state.language = 'c';
     if (!findOS(state.os)) state.os = 'windows';
+
+    if (themeToggle) {
+      themeToggle.addEventListener('click', function () {
+        applyTheme(currentTheme() === 'dark' ? 'light' : 'dark');
+      });
+    }
 
     if (localeSelect) {
       localeSelect.innerHTML = '';

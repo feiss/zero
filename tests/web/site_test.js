@@ -127,5 +127,7 @@ for (const required of ['en', 'zh', 'hi', 'es', 'fr', 'ar', 'bn', 'ru', 'pt', 'u
 }
 check(indexHtml.includes('src="i18n.js"'), 'index loads i18n.js');
 check(indexHtml.includes('id="site-language"'), 'language selector exists');
+check(indexHtml.includes('id="theme-toggle"'), 'dark mode toggle exists');
+check(i18n.en.darkMode && i18n.en.lightMode, 'theme toggle labels translated');
 
 console.log(`web: ${checks} checks, 0 failed`);

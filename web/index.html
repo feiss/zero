@@ -6,12 +6,26 @@
   <title data-i18n="pageTitle">ZERO — Choose a language, OS and backend</title>
   <meta id="meta-description" name="description" content="Get the ZERO library, basic example and build instructions for your language, operating system and backend.">
   <link rel="stylesheet" href="styles.css">
+  <script>
+    (function () {
+      try {
+        var theme = localStorage.getItem('zero-theme');
+        if (theme !== 'dark' && theme !== 'light') {
+          theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        document.documentElement.setAttribute('data-theme', theme);
+      } catch (err) {
+        document.documentElement.setAttribute('data-theme', 'light');
+      }
+    })();
+  </script>
 </head>
 <body>
   <div class="page">
     <header class="site-header">
       <a class="brand" href="./">ZERO</a>
       <div class="header-right">
+        <button id="theme-toggle" class="theme-toggle" type="button"></button>
         <div class="site-language">
           <label class="sr-only" for="site-language" data-i18n="uiLanguageLabel">Language</label>
           <select id="site-language"></select>

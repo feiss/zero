@@ -1,4 +1,5 @@
 :root {
+  color-scheme: light;
   --bg: #eef2f6;
   --surface: #ffffff;
   --subtle: #e7ecf2;
@@ -14,6 +15,23 @@
   --code-bg: #f2f5f8;
   --mono: "Cascadia Code", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
   --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0d1117;
+  --surface: #161b22;
+  --subtle: #21262d;
+  --border: #30363d;
+  --border-soft: #262c34;
+  --text: #e6edf3;
+  --muted: #9da7b3;
+  --link: #58a6ff;
+  --link-hover: #79c0ff;
+  --accent: #2f81f7;
+  --accent-text: #ffffff;
+  --danger: #ff7b72;
+  --code-bg: #0d1117;
 }
 
 * { box-sizing: border-box; }
@@ -72,6 +90,18 @@ a:hover { color: var(--link-hover); text-decoration: underline; }
   color: var(--text);
   font: 500 0.82rem var(--sans);
 }
+
+.theme-toggle {
+  height: 2rem;
+  padding: 0 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--text);
+  font: 500 0.8rem var(--sans);
+  cursor: pointer;
+}
+.theme-toggle:hover { background: var(--subtle); border-color: var(--link); }
 
 .sr-only {
   position: absolute;
