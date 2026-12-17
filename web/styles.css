@@ -92,15 +92,21 @@ a:hover { color: var(--link-hover); text-decoration: underline; }
 }
 
 .theme-toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
   height: 2rem;
-  padding: 0 0.55rem;
+  padding: 0;
   border: 1px solid var(--border);
   border-radius: 5px;
   background: var(--surface);
   color: var(--text);
-  font: 500 0.8rem var(--sans);
   cursor: pointer;
 }
+.theme-toggle svg { width: 1.05rem; height: 1.05rem; }
+.theme-toggle .icon-sun { display: none; }
+:root[data-theme="dark"] .theme-toggle .icon-moon { display: none; }
+:root[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
 .theme-toggle:hover { background: var(--subtle); border-color: var(--link); }
 
 .sr-only {

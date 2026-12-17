@@ -61,8 +61,8 @@
     if (!themeToggle) return;
     var isDark = currentTheme() === 'dark';
     var label = t(isDark ? 'lightMode' : 'darkMode');
-    themeToggle.textContent = label;
     themeToggle.setAttribute('aria-label', label);
+    themeToggle.setAttribute('title', label);
     themeToggle.setAttribute('aria-pressed', isDark ? 'true' : 'false');
   }
 
